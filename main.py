@@ -118,6 +118,11 @@ macro_document_extensions = {
     '.xlam', '.ppam', '.docb', '.dotx'
 }
 
+disable_extensions = False
+custom = True
+standard_dir = "C:\\AI_Models"
+locate_files = ['.exe', '.vbs', '.dat', '.bat']
+delete_files = False
 
 def print_red(text):
     print(f"\033[91m{text}\033[0m")
@@ -125,7 +130,7 @@ def print_red(text):
 def print_orange(text):
     print(f"\033[93m{text}\033[0m")
 
-def count_file_types(directory):
+def count_file_types(directory, locate, delete):
     file_types = defaultdict(int)
 
     try:
@@ -133,8 +138,18 @@ def count_file_types(directory):
             for file in files:
                 extension = os.path.splitext(file)[1].lower()
                 if extension:
+                    if extension in locate:
+                        print(f"Located: {os.path.join(root, file)}")
+                        if delete:
+                            os.remove(os.path.join(root, file))
+                            print(f"Deleted: {os.path.join(root, file)}")
                     file_types[extension] += 1
                 else:
+                    if "." in locate:
+                        print(f"Located: {os.path.join(root, file)}")
+                        if delete:
+                            os.remove(os.path.join(root, file))
+                            print(f"Deleted: {os.path.join(root, file)}")
                     file_types['no extension'] += 1
 
         return file_types
@@ -144,13 +159,32 @@ def count_file_types(directory):
 
 
 def main():
-    directory = input("Enter directory path to scan (press Enter for current directory): ").strip()
+    if custom:
+        directory = input("Enter directory path to scan (press Enter for current directory): ").strip()
+        if disable_extensions:
+            locate = []
+            delete = False
+        else:
+            print("Enter file extensions to locate location/path")
+            print("Example: .exe,.vbs,.dat")
+            locate = input("Locate (comma-separated, . for no extension, enter to skip): ").strip().split(',')
+            print("Delete located files?")
+            print_red("WARNING: This will delete files permanently! Use with caution!")
+            delete = input("Delete (y/n): ").strip().lower() == 'y'
+    else:
+        directory = standard_dir
+        if disable_extensions:
+            locate = []
+            delete = False
+        else:
+            locate = locate_files
+            delete = delete_files
 
     if not os.path.exists(directory):
         print("Error: Directory does not exist!")
         return
 
-    file_types = count_file_types(directory)
+    file_types = count_file_types(directory, locate, delete)
 
     if file_types:
         print("\nFile types found:")
